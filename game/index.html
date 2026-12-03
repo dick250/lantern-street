@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lantern Street — a night market tycoon</title>
+<style>
+  :root{
+    --ink:#2a1e17; --paper:#fdf3df; --panel:#fffaf0; --line:#d8b988;
+    --accent:#c94f2e; --gold:#b8860b; --good:#3e7d3a; --bad:#b3352b;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:#171021; font-family:Georgia,'Times New Roman',serif; color:var(--ink);
+       display:flex; flex-direction:column; align-items:center; min-height:100vh;}
+  #topbar{width:1280px; max-width:98vw; display:flex; align-items:center; gap:9px;
+          background:var(--paper); border:2px solid var(--line); border-top:none;
+          padding:6px 12px; border-radius:0 0 10px 10px;}
+  #topbar .title{font-weight:bold; font-size:19px; color:var(--accent); margin-right:2px;}
+  .chip{background:var(--panel); border:1.5px solid var(--line); border-radius:14px;
+        padding:2px 10px; font-size:14.5px; white-space:nowrap;}
+  .chip b{font-size:15.5px;}
+  .chip.low b{color:var(--bad);}
+  #speedbox{margin-left:auto; display:flex; gap:4px;}
+  #speedbox button{font-family:inherit; font-size:14px; padding:2px 9px; cursor:pointer;
+        background:var(--panel); border:1.5px solid var(--line); border-radius:8px;}
+  #speedbox button.on{background:var(--accent); color:#fff; border-color:var(--accent);}
+  #stage{width:1280px; max-width:98vw; display:flex; gap:8px; margin-top:8px;}
+  #streetwrap{position:relative; width:1008px; height:630px; flex:none;}
+  canvas{display:block; border:2px solid #0a0614; border-radius:6px; background:#241a38;}
+  #side{width:248px; flex:none; background:var(--paper); border:2px solid var(--line);
+        border-radius:8px; padding:8px; display:flex; flex-direction:column; gap:7px; max-height:630px;}
+  #tabs{display:flex; gap:4px;}
+  #tabs button{flex:1; font-family:inherit; font-size:13.5px; font-weight:bold; padding:5px 0; cursor:pointer;
+        background:#f1e3c2; border:1.5px solid var(--line); border-radius:8px 8px 0 0;}
+  #tabs button.on{background:var(--accent); color:#fff; border-color:var(--accent);}
+  #tabbody{overflow-y:auto; flex:1; font-size:13px;}
+  .scard{background:var(--panel); border:1.5px solid var(--line); border-radius:8px; padding:6px 8px; margin-bottom:6px;}
+  .scard .sn{font-weight:bold; font-size:14.5px;}
+  .scard .cost{color:var(--accent); font-weight:bold;}
+  .scard .bd{color:#5c4c33; line-height:1.35; font-size:12.5px; margin:2px 0;}
+  .scard button, .bigbtn{font-family:inherit; font-size:13px; padding:4px 10px; cursor:pointer;
+        background:var(--good); color:#fff; border:1.5px solid #2c5c2a; border-radius:8px;}
+  .scard button:disabled, .bigbtn:disabled{background:#b9ac8f; border-color:#a2936f; cursor:default;}
+  .scard button.alt{background:#f7efdb; color:var(--ink); border-color:var(--line);}
+  .scard button.danger{background:var(--bad); border-color:#7e231c;}
+  .pricerow{display:flex; align-items:center; gap:6px; margin:5px 0;}
+  .pricerow button{width:30px; height:30px; font-size:17px; padding:0; background:#f7efdb; color:var(--ink); border-color:var(--line);}
+  .pricerow .price{font-size:19px; font-weight:bold; min-width:52px; text-align:center;}
+  .ledgerline{display:flex; justify-content:space-between; padding:1.5px 0; border-bottom:1px dashed #e2d0a4;}
+  .ledgerline .neg{color:var(--bad);}
+  .ledgerline .pos{color:var(--good);}
+  .overlay{position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+          background:rgba(12,6,20,.62); z-index:6; border-radius:6px;}
+  .overlay.show{display:flex;}
+  .overlay .card{background:var(--paper); border:3px solid var(--accent); border-radius:14px;
+          padding:24px 34px; text-align:center; max-width:600px;}
+  .overlay h1{color:var(--accent); font-size:37px; margin-bottom:6px; letter-spacing:.5px;}
+  .overlay h2{color:var(--accent); font-size:26px; margin-bottom:8px;}
+  .overlay p{font-size:15px; line-height:1.55;}
+  .overlay .bigbtn{font-size:16.5px; padding:9px 22px; margin-top:13px;}
+  #report-table{margin:10px auto 2px; border-collapse:collapse; font-size:15px; min-width:340px;}
+  #report-table td{padding:3.5px 12px; text-align:left;}
+  #report-table td:last-child{text-align:right; font-weight:bold;}
+  #report-table tr.total td{border-top:2px solid var(--accent); font-size:17px;}
+  #hintline{width:1280px; max-width:98vw; color:#b7a6d9; font-size:12.5px; padding:5px 2px 12px;}
+</style>
+</head>
+<body>
+  <div id="topbar">
+    <span class="title">🏮 Lantern Street</span>
+    <span class="chip" id="chip-money">💰 <b>$500</b></span>
+    <span class="chip" id="chip-day">📅 <b>Day 1</b></span>
+    <span class="chip" id="chip-clock">🌆 <b>17:00</b></span>
+    <span class="chip" id="chip-ingredients">📦 Ingredients <b>40</b></span>
+    <span class="chip" id="chip-mood">😊 <b>—</b></span>
+    <span class="chip" id="chip-event">🌙 A Calm Evening</span>
+    <span id="speedbox">
+      <button data-speed="0">⏸</button><button data-speed="1" class="on">▶</button><button data-speed="2">▶▶</button>
+    </span>
+  </div>
+  <div id="stage">
+    <div id="streetwrap">
+      <canvas id="street" width="1008" height="630"></canvas>
+      <div class="overlay" id="title-screen">
+        <div class="card">
+          <h1>🏮 Lantern Street</h1>
+          <p><b>A night market tycoon.</b> Eight empty plots, $500, and a street that
+          wakes at dusk. Build stalls, set prices, hire hands and keep the queues
+          moving — rent and wages land every midnight.</p>
+          <p>Reach a net worth of <b>$3,000</b> to become a Market Legend.<br>
+          End a night in the red, and the street is gone.</p>
+          <button class="bigbtn" id="start-btn">Open the Market 🌙</button>
+        </div>
+      </div>
+      <div class="overlay" id="report-modal">
+        <div class="card">
+          <h2 id="report-title">📊 Day 1 — Night Report</h2>
+          <p id="report-event"></p>
+          <table id="report-table"></table>
+          <p id="report-verdict"></p>
+          <button class="bigbtn" id="next-day-btn">Start the Next Night 🌙</button>
+        </div>
+      </div>
+      <div class="overlay" id="end-screen">
+        <div class="card">
+          <h1 id="end-title"></h1>
+          <p id="end-text"></p>
+        </div>
+      </div>
+    </div>
+    <div id="side">
+      <div id="tabs">
+        <button data-tab="build" class="on">Build</button>
+        <button data-tab="stall">Stall</button>
+        <button data-tab="staff">Staff</button>
+        <button data-tab="ledger">Ledger</button>
+      </div>
+      <div id="tabbody"></div>
+    </div>
+  </div>
+  <div id="hintline">Click an empty plot to build · click a stall to set its price and upgrade it · keep ingredients stocked or the food stalls go dark · Space pauses · every midnight: rent $40 + wages $25 a hand.</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
